@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Saved Reports</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+    header {
+      background: #00695c;
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+    .report {
+      background: #fff;
+      padding: 20px 25px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .report:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.12);
+    }
+    .report h2 {
+      font-size: 18px;
+      color: #00695c;
+      margin: 0 0 15px;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 6px;
+    }
+    .report p {
+      margin: 6px 0;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .report b {
+      color: #444;
+    }
+    .no-data {
+      text-align: center;
+      font-size: 16px;
+      padding: 50px;
+      color: #888;
+    }
+    .btn {
+      display: inline-block;
+      background: #00695c;
+      color: #fff;
+      padding: 10px 18px;
+      font-size: 14px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: background 0.2s ease;
+    }
+    .btn:hover {
+      background: #004d40;
+    }
+    .top-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📋 Saved Biosecurity Reports</h1>
+</header>
+
+<div class="container">
+  <div class="top-actions">
+    <a href="index.html" class="btn">➕ New Report</a>
+  </div>
+
+  <!-- 🔹 Summary goes here -->
+  <div class="summary" id="summaryBox"></div>
+
+  <!-- 🔹 Download button -->
+  <div class="top-actions">
+    <button class="btn" id="downloadBtn">⬇️ Download Reports (CSV)</button>
+  </div>
+
+  <!-- 🔹 Detailed reports -->
+  <div id="reportList"></div>
+</div>
+  <script>
+    const reports = JSON.parse(localStorage.getItem('reports')) || [];
+    const container = document.getElementById('reportList');
+
+    if (reports.length === 0) {
+      container.innerHTML = "<div class='no-data'>No reports saved yet.</div>";
+    } else {
+      reports.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'report';
+        div.innerHTML = `
+          <h2>Report ID: ${r.id}</h2>
+          <p><b>📍 Site:</b> ${r.site_name || '-'}</p>
+          <p><b>👤 Operator:</b> ${r.operator_name || '-'}</p>
+          <p><b>🧼 General Hygiene:</b> ${(r.general_hygiene||[]).join(', ') || '-'}</p>
+          <p><b>🦺 PPE:</b> ${(r.ppe||[]).join(', ') || '-'}</p>
+          <p><b>🚪 Entry/Exit:</b> ${(r.entry_exit||[]).join(', ') || '-'}</p>
+          <p><b>🧽 Cleaning:</b> ${(r.cleaning||[]).join(', ') || '-'}</p>
+          <p><b>🗑 Waste Management:</b> ${(r.waste_management||[]).join(', ') || '-'}</p>
+          <p><b>📊 Monitoring:</b> ${(r.monitoring||[]).join(', ') || '-'}</p>
+          <p><b>📝 Notes:</b> ${r.notes || '-'}</p>
+        `;
+        container.appendChild(div);
+      });
+    }
+    // --- Download reports as CSV ---
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  if (reports.length === 0) {
+    alert("No reports to download.");
+    return;
+  }
+
+  // Convert JSON to CSV
+  const headers = Object.keys(reports[0]);
+  const csvRows = [
+    headers.join(","), // header row
+    ...reports.map(r => headers.map(h => `"${(r[h] || "").toString().replace(/"/g, '""')}"`).join(","))
+  ];
+
+  const csvData = csvRows.join("\n");
+  const blob = new Blob([csvData], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+
+  // Trigger download
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "reports.csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+  </script>
+</body>
+</html>
